@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Курсы BY — Mini App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #14181f;
+      --surface: #1c222b;
+      --surface-2: #242c38;
+      --border: rgba(255, 255, 255, 0.08);
+      --text: #eef2f6;
+      --muted: #9aa5b4;
+      --accent: #d4b483;
+      --accent-text: #16181c;
+      --ok: #5ec29b;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      padding: 14px 14px 92px;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .pill-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .row-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 6px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .row-scroll::-webkit-scrollbar { display: none; }
+
+    .chip {
+      flex: 0 0 auto;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: rgba(212, 180, 131, 0.16);
+      color: var(--accent);
+      border-color: rgba(212, 180, 131, 0.45);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 12px;
+    }
+
+    .segmented button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 9px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .segmented button.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    .hero {
+      background: linear-gradient(145deg, #202733, #191f28);
+      border: 1px solid rgba(212, 180, 131, 0.25);
+      border-radius: 18px;
+      padding: 16px;
+      margin-bottom: 12px;
+    }
+
+    .hero-label {
+      font-size: 12px;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .hero-rate {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-meta {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .status-open { color: var(--ok); font-weight: 600; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .card-title { font-size: 15px; font-weight: 700; }
+    .card-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .card-right { text-align: right; }
+    .card-rate { font-size: 17px; font-weight: 700; color: var(--accent); }
+    .link-btn {
+      margin-top: 5px;
+      background: transparent;
+      border: 0;
+      color: var(--text);
+      font-size: 12px;
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .panel h3 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: var(--accent);
+    }
+
+    input[type="search"], select {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 10px;
+    }
+
+    .switch-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      padding: 6px 0;
+    }
+
+    .primary-btn {
+      width: 100%;
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #map {
+      height: 360px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .route-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .secondary-btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 11px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav {
+      position: fixed;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      background: rgba(28, 34, 43, 0.94);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 6px;
+      z-index: 1000;
+    }
+
+    .nav button {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 6px;
+      border-radius: 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .nav button.active {
+      background: var(--surface-2);
+      color: var(--accent);
+    }
+
+    .hidden { display: none; }
+    .notice {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">
+      <h1>Курсы BY</h1>
+      <p id="geo-subtitle">Минск · Все точки</p>
+    </div>
+    <button class="pill-btn" id="btn-open-filters">Фильтры</button>
+  </div>
+
+  <div class="notice" id="mode-notice">Режим: встроенные демо-данные (подключи API_BASE для автообновления из SQLite).</div>
+
+  <!-- ЭКРАН 1: ГЛАВНЫЙ -->
+  <section id="screen-home">
+    <div class="row-scroll" id="currency-chips"></div>
+
+    <div class="segmented">
+      <button id="side-buy" class="active">Покупка</button>
+      <button id="side-sell">Продажа</button>
+    </div>
+
+    <div class="row-scroll" id="kind-chips">
+      <button class="chip active" data-kind="all">Все точки</button>
+      <button class="chip" data-kind="bank">Банки</button>
+      <button class="chip" data-kind="exchange">Обменники</button>
+      <button class="chip" data-kind="atm">Банкоматы</button>
+    </div>
+
+    <div class="hero">
+      <div class="hero-label" id="hero-label">ЛУЧШИЙ КУРС USD</div>
+      <div class="hero-rate" id="hero-rate">— BYN</div>
+      <div class="hero-meta" id="hero-meta">Выберите регион и валюту</div>
+    </div>
+
+    <div class="list" id="rates-list"></div>
+  </section>
+
+  <!-- ЭКРАН 2: ФИЛЬТРЫ -->
+  <section id="screen-filters" class="hidden">
+    <div class="panel">
+      <h3>Валюта (мировые валюты)</h3>
+      <input type="search" id="currency-search" placeholder="Поиск: USD, EUR, PLN, CNY, AED, GBP..." />
+      <div class="row-scroll" id="all-currencies-list"></div>
+    </div>
+
+    <div class="panel">
+      <h3>Регион и город Беларуси</h3>
+      <select id="region-select"></select>
+      <select id="city-select"></select>
+      <div class="switch-row">
+        <label for="only-open">Только открытые сейчас</label>
+        <input type="checkbox" id="only-open" />
+      </div>
+    </div>
+
+    <button class="primary-btn" id="apply-filters">Показать точки</button>
+  </section>
+
+  <!-- ЭКРАН 3: КАРТА -->
+  <section id="screen-map" class="hidden">
+    <div id="map"></div>
+    <div class="panel" id="selected-point-card">
+      <div class="card-title" id="pt-title">Выберите точку на карте или в списке</div>
+      <div class="card-sub" id="pt-meta">Координаты и маршрут появятся здесь</div>
+      <div class="route-actions">
+        <button class="secondary-btn" id="open-yandex">Яндекс.Карты</button>
+        <button class="secondary-btn" id="open-google">Google Maps</button>
+      </div>
+    </div>
+  </section>
+
+  <nav class="nav">
+    <button class="active" data-screen="home">Курсы</button>
+    <button data-screen="filters">Фильтры</button>
+    <button data-screen="map">Карта</button>
+  </nav>
+
+  <script>
+    // Укажи сюда адрес своего FastAPI-сервера с HTTPS, когда подключишь бэкенд:
+    const API_BASE = "";
+
+    const CURRENCIES = [
+      "USD", "EUR", "RUB", "PLN", "CNY", "GBP", "CHF", "AED", "KZT", "TRY", "CAD", "JPY", "GEL"
+    ];
+
+    const REGIONS = {
+      "Минск": ["Минск"],
+      "Минская область": ["Борисов", "Солигорск", "Молодечно", "Жодино", "Слуцк", "Дзержинск", "Вилейка", "Марьина Горка"],
+      "Гомельская область": ["Гомель", "Мозырь", "Жлобин", "Речица", "Светлогорск", "Калинковичи", "Рогачёв", "Добруш"],
+      "Брестская область": ["Брест", "Барановичи", "Пинск", "Кобрин", "Берёза", "Лунинец", "Ивацевичи"],
+      "Гродненская область": ["Гродно", "Лида", "Слоним", "Волковыск", "Сморгонь", "Новогрудок"],
+      "Витебская область": ["Витебск", "Орша", "Новополоцк", "Полоцк", "Поставы", "Глубокое"],
+      "Могилёвская область": ["Могилёв", "Бобруйск", "Горки", "Осиповичи", "Кричев", "Климовичи"]
+    };
+
+    const DEMO_POINTS = [
+      {
+        id: "bb-minsk-1", bank: "Беларусбанк", title: "Отделение №510/434", kind: "bank",
+        region: "Минск", city: "Минск", address: "пр-т Дзержинского, 18",
+        lat: 53.8845, lon: 27.5236, hours: "09:00–19:00", open: true, buy: 3.245, sell: 3.285
+      },
+      {
+        id: "alfa-minsk-1", bank: "Альфа Банк", title: "Обменный пункт", kind: "exchange",
+        region: "Минск", city: "Минск", address: "ул. Сурганова, 43",
+        lat: 53.9278, lon: 27.5944, hours: "09:00–20:00", open: true, buy: 3.240, sell: 3.280
+      },
+      {
+        id: "bb-gomel-1", bank: "Беларусбанк", title: "Областное управление", kind: "bank",
+        region: "Гомельская область", city: "Гомель", address: "ул. Фрунзе, 6а",
+        lat: 52.4242, lon: 31.0143, hours: "09:00–18:30", open: true, buy: 3.235, sell: 3.290
+      },
+      {
+        id: "prior-kal-1", bank: "Приорбанк", title: "Банкомат cash-in/out", kind: "atm",
+        region: "Гомельская область", city: "Калинковичи", address: "пл. Ленина, 1",
+        lat: 52.1322, lon: 29.3278, hours: "24/7", open: true, buy: 3.225, sell: 3.300
+      }
+    ];
+
+    const state = {
+      currency: "USD",
+      side: "buy",
+      kind: "all",
+      region: "Минск",
+      city: "Минск",
+      onlyOpen: false,
+      selectedPoint: null,
+      items: []
+    };
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+    }
+
+    let map, markersLayer;
+
+    function initMap() {
+      if (map) return;
+      map = L.map("map").setView([53.89, 27.56], 11);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        attribution: "© OpenStreetMap"
+      }).addTo(map);
+      markersLayer = L.layerGroup().addTo(map);
+    }
+
+    function switchScreen(name) {
+      ["home", "filters", "map"].forEach(s => {
+        document.getElementById("screen-" + s).classList.toggle("hidden", s !== name);
+      });
+      document.querySelectorAll(".nav button").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.screen === name);
+      });
+      if (name === "map") {
+        initMap();
+        setTimeout(() => map.invalidateSize(), 100);
+        renderMarkers();
+      }
+    }
+
+    function renderCurrencyChips() {
+      const topBox = document.getElementById("currency-chips");
+      topBox.innerHTML = "";
+      CURRENCIES.slice(0, 7).forEach(code => {
+        const b = document.createElement("button");
+        b.className = "chip" + (code === state.currency ? " active" : "");
+        b.textContent = code;
+        b.onclick = () => { state.currency = code; renderAll(); };
+        topBox.appendChild(b);
+      });
+
+      const q = document.getElementById("currency-search").value.trim().toUpperCase();
+      const allBox = document.getElementById("all-currencies-list");
+      allBox.innerHTML = "";
+      CURRENCIES.filter(c => !q || c.includes(q)).forEach(code => {
+        const b = document.createElement("button");
+        b.className = "chip" + (code === state.currency ? " active" : "");
+        b.textContent = code;
+        b.onclick = () => { state.currency = code; renderCurrencyChips(); };
+        allBox.appendChild(b);
+      });
+    }
+
+    function fillRegionSelects() {
+      const regSel = document.getElementById("region-select");
+      const citySel = document.getElementById("city-select");
+      regSel.innerHTML = "";
+      Object.keys(REGIONS).forEach(r => {
+        const opt = document.createElement("option");
+        opt.value = r; opt.textContent = r;
+        if (r === state.region) opt.selected = true;
+        regSel.appendChild(opt);
+      });
+
+      const refreshCities = () => {
+        const cities = REGIONS[regSel.value] || [];
+        citySel.innerHTML = "";
+        cities.forEach(c => {
+          const opt = document.createElement("option");
+          opt.value = c; opt.textContent = c;
+          if (c === state.city) opt.selected = true;
+          citySel.appendChild(opt);
+        });
+      };
+
+      regSel.onchange = refreshCities;
+      refreshCities();
+    }
+
+    async function loadItems() {
+      if (API_BASE) {
+        try {
+          const params = new URLSearchParams({
+            region: state.region,
+            city: state.city,
+            kind: state.kind,
+            currency: state.currency,
+            side: state.side,
+            verified_only: "true"
+          });
+          const res = await fetch(`${API_BASE}/api/locations?${params}`);
+          if (res.ok) {
+            const data = await res.json();
+            state.items = data.items || [];
+            document.getElementById("mode-notice").textContent = "Режим: живые данные из SQLite / API";
+            return;
+          }
+        } catch (_) {}
+      }
+
+      const factor = state.currency === "USD" ? 1 : state.currency === "EUR" ? 1.08 : 0.036;
+      state.items = DEMO_POINTS
+        .filter(p => (state.kind === "all" || p.kind === state.kind))
+        .filter(p => (!state.onlyOpen || p.open))
+        .map(p => ({
+          ...p,
+          rate: ((state.side === "buy" ? p.buy : p.sell) * factor).toFixed(4)
+        }))
+        .sort((a, b) => state.side === "buy" ? b.rate - a.rate : a.rate - b.rate);
+    }
+
+    function selectPoint(pt) {
+      state.selectedPoint = pt;
+      document.getElementById("pt-title").textContent = `${pt.bank} · ${pt.title}`;
+      document.getElementById("pt-meta").textContent = `${pt.city}, ${pt.address} · ${pt.rate} BYN · ${pt.hours}`;
+      switchScreen("map");
+      if (map && pt.lat && pt.lon) {
+        map.setView([pt.lat, pt.lon], 15);
+      }
+    }
+
+    function renderMarkers() {
+      if (!markersLayer) return;
+      markersLayer.clearLayers();
+      state.items.forEach(pt => {
+        if (!pt.lat || !pt.lon) return;
+        const marker = L.marker([pt.lat, pt.lon]).addTo(markersLayer);
+        marker.bindPopup(`<b>${pt.bank}</b><br>${pt.rate} BYN`);
+        marker.on("click", () => selectPoint(pt));
+      });
+    }
+
+    async function renderAll() {
+      await loadItems();
+      renderCurrencyChips();
+
+      document.getElementById("geo-subtitle").textContent =
+        `${state.city} · ${state.kind === "all" ? "Все точки" : state.kind}`;
+
+      const best = state.items[0];
+      document.getElementById("hero-label").textContent =
+        `ЛУЧШИЙ КУРС ${state.currency} (${state.side === "buy" ? "ПОКУПКА" : "ПРОДАЖА"})`;
+      document.getElementById("hero-rate").textContent = best ? `${best.rate} BYN` : "Нет данных";
+      document.getElementById("hero-meta").innerHTML = best
+        ? `<span>${best.bank} · ${best.address}</span><span class="status-open">Открыто</span>`
+        : `<span>Попробуйте сменить город или тип точки</span>`;
+
+      const list = document.getElementById("rates-list");
+      list.innerHTML = "";
+      state.items.forEach(pt => {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `
+          <div>
+            <div class="card-title">${pt.bank}</div>
+            <div class="card-sub">${pt.city}, ${pt.address} · ${pt.hours}</div>
+          </div>
+          <div class="card-right">
+            <div class="card-rate">${pt.rate} BYN</div>
+            <button class="link-btn">На карте</button>
+          </div>
+        `;
+        el.querySelector(".link-btn").onclick = () => selectPoint(pt);
+        list.appendChild(el);
+      });
+
+      renderMarkers();
+    }
+
+    document.querySelectorAll(".nav button").forEach(btn => {
+      btn.onclick = () => switchScreen(btn.dataset.screen);
+    });
+    document.getElementById("btn-open-filters").onclick = () => switchScreen("filters");
+    document.getElementById("currency-search").oninput = renderCurrencyChips;
+
+    document.getElementById("side-buy").onclick = () => {
+      state.side = "buy";
+      document.getElementById("side-buy").classList.add("active");
+      document.getElementById("side-sell").classList.remove("active");
+      renderAll();
+    };
+    document.getElementById("side-sell").onclick = () => {
+      state.side = "sell";
+      document.getElementById("side-sell").classList.add("active");
+      document.getElementById("side-buy").classList.remove("active");
+      renderAll();
+    };
+
+    document.querySelectorAll("#kind-chips .chip").forEach(chip => {
+      chip.onclick = () => {
+        document.querySelectorAll("#kind-chips .chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        state.kind = chip.dataset.kind;
+        renderAll();
+      };
+    });
+
+    document.getElementById("apply-filters").onclick = () => {
+      state.region = document.getElementById("region-select").value;
+      state.city = document.getElementById("city-select").value;
+      state.onlyOpen = document.getElementById("only-open").checked;
+      switchScreen("home");
+      renderAll();
+    };
+
+    document.getElementById("open-yandex").onclick = () => {
+      const pt = state.selectedPoint || state.items[0];
+      if (!pt) return;
+      window.open(`https://yandex.ru/maps/?pt=${pt.lon},${pt.lat}&z=16&l=map`, "_blank");
+    };
+
+    document.getElementById("open-google").onclick = () => {
+      const pt = state.selectedPoint || state.items[0];
+      if (!pt) return;
+      window.open(`https://www.google.com/maps/search/?api=1&query=${pt.lat},${pt.lon}`, "_blank");
+    };
+
+    fillRegionSelects();
+    renderAll();
+  </script>
+</body>
+</html>
